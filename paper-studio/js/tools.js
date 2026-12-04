@@ -49,7 +49,8 @@
   }
 
   function citationChecker() {
-    return `<form class="tool-form" data-form="check">
+    const demo = ui.demo ? `<div class="demo-note"><b>Live demo:</b> three example references are being checked right now: one real, one with the wrong year, and one invented by AI. ${ui.busy ? '' : '<button type="button" class="btn small-btn grad" data-action="own">Now check your own list</button>'}</div>` : '';
+    return `${demo}<form class="tool-form" data-form="check">
         <label for="t-refs">Paste your references, one per line</label>
         <textarea id="t-refs" rows="8" class="mono" placeholder="Levenson, J. C., et al. (2016). The association between social media use and sleep disturbance among young adults. Preventive Medicine, 85, 36–41.">${esc(ui.text || '')}</textarea>
         <div class="toolbar"><button class="btn grad"${ui.busy ? ' disabled' : ''}>${ui.busy ? 'Checking…' : 'Check references'}</button><button type="button" class="btn" data-action="example">Try an example</button></div>
@@ -149,7 +150,19 @@
     const el = e.target.closest('[data-action]');
     if (!el) return;
     const a = el.dataset.action;
-    if (a === 'example') { ui.text = tool === 'reference-formatter' ? '10.1016/j.ypmed.2016.01.001\n10.1016/j.adolescence.2016.05.008\n10.1136/bmjopen-2019-031161' : EXAMPLE; ui.results = []; render(); }
+    if (a === 'example') {
+      // The example runs straight away, so the result is visible without another click.
+      ui.text = tool === 'reference-formatter' ? '10.1016/j.ypmed.2016.01.001\n10.1016/j.adolescence.2016.05.008\n10.1136/bmjopen-2019-031161' : EXAMPLE;
+      ui.results = [];
+      track('tool_example', tool);
+      if (tool === 'citation-checker') verifyAll(ui.text);
+      else if (tool === 'reference-formatter') verifyAll(ui.text, formatResults);
+      else render();
+    }
+    if (a === 'own') {
+      ui.demo = false; ui.text = ''; ui.results = []; track('demo_own', tool); render();
+      const t = document.getElementById('t-refs'); if (t) { t.focus(); t.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    }
     if (a === 'pick') {
       const x = ui.journals[Number(el.dataset.i)];
       try { ui.journal = { title: x.title, style: await S.styles.parentOf(x), format: x.format }; ui.journals = []; track('journal_pick', 'tool'); await formatResults(); } catch (err) { ui.err = err.message; }
@@ -165,4 +178,16 @@
 
   render();
   if (S.cloud && S.cloud.init) S.cloud.init().then(() => track('visit', tool), () => {});
+  // Visitors from an email or a ?demo link see the checker working at once,
+  // instead of an empty box they have nothing to paste into.
+  const params = new URLSearchParams(location.search);
+  if (tool === 'citation-checker' && (params.has('demo') || params.get('utm_source') === 'email')) {
+    ui.demo = true; ui.text = EXAMPLE;
+    setTimeout(async () => {
+      track('demo_auto', tool);
+      await verifyAll(ui.text);
+      const out = document.querySelector('.tool-summary');
+      if (out) out.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }, 400);
+  }
 })();

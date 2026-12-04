@@ -142,3 +142,6 @@ body.ws .foot { display: none; }
 .ex-notes { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
 .ex-list { padding-left: 1.2em; display: grid; gap: 10px; }
 @media (max-width: 900px) { .ex-side { grid-template-columns: 1fr; } }
+
+/* Free tool live demo note */
+.demo-note { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 16px; margin-bottom: 14px; border-radius: 12px; background: var(--accent-soft); border: 1px solid var(--line); }
